@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mouvement galactique</title>
+  <style>
+    :root {
+      --cyan: #4de8ff;
+      --violet: #8b7dff;
+      --magenta: #ff4d9a;
+      --gold: #ffd36a;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, "Segoe UI", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+      padding: 24px 16px 40px;
+      color: #f5f5f5;
+      background: #0b1020;
+      color-scheme: dark;
+    }
+
+    .bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(900px 500px at 15% 10%, rgba(77, 232, 255, 0.18), transparent 55%),
+        radial-gradient(700px 480px at 90% 85%, rgba(255, 77, 154, 0.16), transparent 50%),
+        radial-gradient(600px 400px at 50% 100%, rgba(139, 125, 255, 0.2), transparent 55%);
+      animation: skyShift 18s ease-in-out infinite alternate;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(40px);
+      opacity: 0.45;
+      animation: float 12s ease-in-out infinite;
+    }
+
+    .orb.a { width: 220px; height: 220px; background: #4de8ff; top: 8%; left: 12%; }
+    .orb.b { width: 280px; height: 280px; background: #ff4d9a; bottom: 6%; right: 10%; animation-delay: -4s; }
+    .orb.c { width: 160px; height: 160px; background: #8b7dff; top: 40%; right: 22%; animation-delay: -8s; }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      width: min(760px, 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px 20px 24px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 28px;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+    }
+
+    .wrap h2 {
+      margin: 0;
+      font-size: 1.6rem;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    
+
+    .lead {
+      margin: 6px 0 22px;
+      font-size: 1rem;
+      line-height: 1.45;
+      text-align: center;
+      text-wrap: balance;
+      color: #c9cede;
+    }
+
+    .version {
+      margin-bottom: 12px;
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+
+    .note {
+      max-width: 270px;
+      min-height: 2.8em;
+      font-size: 0.95rem;
+      line-height: 1.4;
+      text-align: center;
+      text-wrap: balance;
+      color: #c9cede;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .facts {
+      width: 85%;
+      margin: 20px 0 0;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 8px 20px;
+      font-size: 1rem;
+      line-height: 1.4;
+    }
+
+    .facts dt { color: #c9cede; }
+    .facts dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+
+    .clocks {
+      display: flex;
+      flex-wrap: nowrap;
+      justify-content: center;
+      gap: 28px 48px;
+      width: 100%;
+      margin-bottom: 8px;
+    }
+
+    .clock-col {
+      width: 270px;
+      max-width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .analog {
+      width: 240px;
+      height: 240px;
+      border: 4px solid #fff;
+      border-radius: 50%;
+      position: relative;
+      margin-bottom: 16px;
+      background: #0b1020;
+      box-shadow:
+        inset 0 0 24px rgba(0, 0, 0, 0.28),
+        0 0 15px #ffffff33,
+        0 0 28px rgba(77, 232, 255, 0.25);
+      animation: pulseGlow 4s ease-in-out infinite;
+      user-select: none;
+    }
+
+    .analog.decimal {
+      border-color: var(--cyan);
+      animation-name: pulseGlowDecimal;
+    }
+
+    .analog svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .tick {
+      stroke: rgba(255, 255, 255, 0.5);
+      stroke-width: 1;
+      stroke-linecap: round;
+    }
+
+    .tick.major {
+      stroke: #fff;
+      stroke-width: 2.6;
+    }
+
+    .analog.decimal .tick { stroke: rgba(77, 232, 255, 0.42); }
+    .analog.decimal .tick.major { stroke: var(--cyan); }
+
+    .analog text {
+      fill: #fff;
+      font-family: system-ui, "Segoe UI", sans-serif;
+      font-weight: 600;
+      font-size: 15px;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+
+    .analog.decimal text { font-size: 12.5px; }
+
+    .hand line,
+    .hand circle {
+      stroke-linecap: round;
+    }
+
+    .hand.hour line { stroke: #fff; stroke-width: 6.5; }
+    .hand.minute line { stroke: #dedede; stroke-width: 3.6; }
+    .hand.second line { stroke: #ff4444; stroke-width: 1.5; }
+    .hand.second circle { fill: #ff4444; }
+    .hand .outline { stroke: none; }
+
+    .analog.decimal .hand.hour line { stroke: #fff; stroke-width: 8.5; }
+    .analog.decimal .hand.minute line { stroke: var(--cyan); stroke-width: 6.2; }
+    .analog.decimal .hand.minute circle {
+      fill: var(--cyan);
+      stroke: #0b1020;
+      stroke-width: 0.8;
+    }
+    .analog.decimal .hand.second line { stroke: var(--magenta); stroke-width: 1.7; }
+    .analog.decimal .hand.second .outline { stroke: #0b1020; stroke-width: 3.5; }
+    .analog.decimal .hand.second circle {
+      fill: var(--magenta);
+      stroke: #0b1020;
+      stroke-width: 0.7;
+    }
+    .analog.decimal .hand.minute .core {
+      filter: drop-shadow(0 0 1.2px rgba(77, 232, 255, 0.95));
+    }
+    .analog.decimal .hand.second .core {
+      filter: drop-shadow(0 0 1.4px rgba(255, 77, 154, 0.95));
+    }
+
+    .hub { fill: #fff; }
+    .analog.decimal .hub { stroke: var(--cyan); stroke-width: 1.5; }
+
+    .clock {
+      font-size: 2.4rem;
+      margin-bottom: 4px;
+      font-variant-numeric: tabular-nums;
+      color: #fff;
+      text-shadow: 0 0 14px rgba(77, 232, 255, 0.45);
+      white-space: nowrap;
+    }
+
+    .clock.w100 {
+      color: var(--gold);
+      text-shadow: 0 0 14px rgba(255, 211, 106, 0.45);
+    }
+
+    .timeline {
+      width: 85%;
+      height: 10px;
+      background: #ffffff22;
+      border-radius: 5px;
+      position: relative;
+      margin: 10px 0;
+      box-shadow: 0 0 10px #ffffff22 inset;
+    }
+
+    .fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--cyan), var(--violet), var(--magenta));
+    }
+
+    .cursor {
+      position: absolute;
+      top: -6px;
+      left: 0;
+      width: 4px;
+      height: 22px;
+      background: white;
+      border-radius: 2px;
+      box-shadow: 0 0 6px #fff;
+      transform: translateX(-50%);
+    }
+
+    .labels {
+      width: 85%;
+      display: flex;
+      justify-content: space-between;
+      font-size: 1rem;
+      opacity: 0.7;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .wrap h2 { text-align: center; text-wrap: balance; }
+    .wrap h2 .mult { color: var(--gold); margin-right: 0.45em; }
+
+    .clock.long { font-size: 1.75rem; line-height: 2.9rem; }
+
+    .wrap { scroll-margin-top: 16px; }
+
+    .signal {
+      width: 85%;
+      margin-top: 22px;
+      padding: 18px;
+      border: 1px solid rgba(255, 211, 106, 0.35);
+      border-radius: 18px;
+      background: rgba(11, 16, 32, 0.55);
+    }
+
+    .signal h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: 1.15rem; }
+    .signal canvas { display: block; width: 100%; height: 96px; }
+    .signal p { margin: 10px 0; line-height: 1.45; }
+    .signal .beat { font-size: 1.25rem; color: var(--gold); font-variant-numeric: tabular-nums; }
+    .signal .hint { min-height: 2.9em; color: #c9cede; }
+    .signal input { width: 100%; margin: 12px 0 4px; accent-color: #ffd36a; }
+    .signal .ends { display: flex; justify-content: space-between; font-size: 0.9rem; color: #c9cede; }
+    .signal .speed { margin-top: 6px; }
+    .lamp { width: 16px; height: 16px; border-radius: 50%; background: #ff4d9a; opacity: 0.2; }
+
+    .speed {
+      margin-top: 18px;
+      padding: 11px 18px;
+      font: inherit;
+      color: #0b1020;
+      background: var(--gold);
+      border: 0;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    .speed:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+    .foot { margin: 18px 0 0; font-size: 0.95rem; line-height: 1.5; color: #c9cede; }
+
+    .wrap { --cyan: #ffd36a; }
+    .zone { width: 100%; padding: 18px 0 4px; border-top: 1px solid rgba(255, 255, 255, 0.12); margin-top: 18px; }
+    .zone-main { border-top: 0; margin-top: 0; padding-top: 0; }
+    .zone h3 { margin: 0; font-size: 1.15rem; }
+    .zone p { margin: 4px 0 14px; line-height: 1.45; color: #c9cede; }
+    .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .tiles.live { grid-template-columns: repeat(5, 1fr); }
+    .tiles.small { grid-template-columns: repeat(7, 1fr); }
+    .tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 4px;
+      border: 2px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      background: rgba(11, 16, 32, 0.6);
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+    }
+    .tile .num { font-size: 1.5rem; line-height: 1.25; }
+    .tile b { font-weight: inherit; }
+    .tile small { font-size: 0.95rem; line-height: 1.35; color: #c9cede; }
+    .tile .pow { color: #ffd36a; }
+    #tMain .num { font-size: 3.2rem; line-height: 1.1; color: #ffd36a; }
+    #tLive .num { font-size: 2.1rem; margin-bottom: 9px; }
+    .tile b.h { color: #fff; box-shadow: 0 3px 0 #fff; }
+    .tile b.m { color: #ffd36a; box-shadow: 0 3px 0 #ffd36a; }
+    .tile b.s { color: #ff7db5; box-shadow: 0 3px 0 #ff4d9a; }
+    @media (max-width: 680px) {
+      .tiles.live { grid-template-columns: repeat(2, 1fr); }
+      .tiles.small { grid-template-columns: repeat(4, 1fr); }
+      #tMain .num { font-size: 2.6rem; }
+    }
+
+    #map { width: min(100%, 640px); aspect-ratio: 1; border-radius: 20px; background: #050812; }
+    .where { margin: 14px 0; font-size: 1.15rem; line-height: 1.45; text-align: center; text-wrap: balance; color: #ffd36a; min-height: 2.9em; font-variant-numeric: tabular-nums; }
+    .events { width: 100%; max-width: 640px; margin: 18px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+    .events button {
+      width: 100%; display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: center; padding: 10px 12px;
+      font: inherit; line-height: 1.35; text-align: left; color: #f5f5f5; cursor: pointer;
+      background: rgba(11, 16, 32, 0.6); border: 2px solid rgba(255, 255, 255, 0.12); border-radius: 12px;
+    }
+    .events button.on { border-color: #ffd36a; }
+    .events .dot { width: 28px; height: 28px; border-radius: 50%; color: #0b1020; font-weight: 700; display: grid; place-items: center; }
+    .events small { font-size: 0.95rem; color: #c9cede; font-variant-numeric: tabular-nums; }
+    .sub { margin: 24px 0 10px; font-size: 1.15rem; }
+    .turns { width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+    .turns button { padding: 8px 4px; font: inherit; color: #f5f5f5; cursor: pointer; background: rgba(11, 16, 32, 0.6); border: 2px solid rgba(255, 255, 255, 0.12); border-radius: 12px; }
+    .turns button.on { border-color: #ffd36a; }
+    .turns svg { display: block; width: 52px; height: 52px; margin: 0 auto 4px; }
+    .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; margin: 18px 0 0; padding: 0; list-style: none; color: #c9cede; }
+    .legend i { display: inline-block; width: 12px; height: 12px; margin-right: 7px; border-radius: 50%; }
+    #strip { display: block; width: 100%; min-width: 620px; font-family: inherit; }
+
+    .center { display: flex; flex-direction: column; align-items: center; margin: 18px 0 6px; }
+    .signal { width: 100%; }
+    .tablebox { width: 100%; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 1rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.12); vertical-align: top; }
+    th { color: #c9cede; font-weight: 600; }
+    td button {
+      padding: 6px 12px; font: inherit; white-space: nowrap; cursor: pointer;
+      color: #ffd36a; background: transparent; border: 1px solid rgba(255, 211, 106, 0.5); border-radius: 10px;
+    }
+    td button:hover, td button:focus-visible { background: rgba(255, 211, 106, 0.16); }
+    tr.on td { background: rgba(255, 211, 106, 0.12); }
+    .formula { width: 100%; margin: 0 0 14px; line-height: 1.55; }
+    .two { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; line-height: 1.5; }
+    .two h3 { margin: 0 0 8px; font-size: 1.1rem; color: #ffd36a; }
+    .two ul { margin: 0; padding-left: 1.2em; }
+    .two li { margin-bottom: 6px; }
+    @media (max-width: 680px) { .two { grid-template-columns: 1fr; } th, td { padding: 9px 8px; } }
+
+    @keyframes skyShift {
+      from { filter: hue-rotate(0deg); }
+      to { filter: hue-rotate(18deg); }
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translate(0, 0); }
+      50% { transform: translate(20px, -14px); }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% {
+        box-shadow:
+          inset 0 0 24px rgba(0, 0, 0, 0.28),
+          0 0 15px #ffffff33,
+          0 0 28px rgba(77, 232, 255, 0.25);
+      }
+      50% {
+        box-shadow:
+          inset 0 0 24px rgba(0, 0, 0, 0.28),
+          0 0 22px #ff4d9a55,
+          0 0 36px rgba(77, 232, 255, 0.4);
+      }
+    }
+
+    @keyframes pulseGlowDecimal {
+      0%, 100% {
+        box-shadow:
+          inset 0 0 24px rgba(0, 0, 0, 0.28),
+          0 0 15px #4de8ff55,
+          0 0 28px rgba(255, 77, 154, 0.25);
+      }
+      50% {
+        box-shadow:
+          inset 0 0 24px rgba(0, 0, 0, 0.28),
+          0 0 22px #4de8ff88,
+          0 0 36px rgba(255, 77, 154, 0.45);
+      }
+    }
+
+    @media (max-width: 680px) {
+      .clocks {
+        flex-direction: column;
+        align-items: center;
+        gap: 28px;
+      }
+      .facts { grid-template-columns: 1fr; gap: 2px; }
+      .facts dd { text-align: left; margin-bottom: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg" aria-hidden="true">
+    <div class="orb a"></div>
+    <div class="orb b"></div>
+    <div class="orb c"></div>
+  </div>
+
+  <section class="wrap" id="galaxie">
+    <h2>Mouvement galactique</h2>
+    <p class="lead">Une année = un tour du Soleil autour du centre de la Voie lactée</p>
+    <div class="clocks">
+      <div class="clock-col">
+        <div class="version">Version terrestre</div>
+        <div class="analog" id="gA"></div>
+        <div class="clock" id="gT"></div>
+        <div class="note">Heure locale sur Terre</div>
+      </div>
+      <div class="clock-col">
+        <div class="version">Version galactique</div>
+        <div class="analog decimal" id="gB"></div>
+        <div class="clock w100" id="gW"></div>
+        <div class="note">1 jour galactique = 100 W<br /><span id="gDec"></span></div>
+      </div>
+    </div>
+    <div class="timeline"><div class="fill" id="gFill"></div><div class="cursor" id="gCursor"></div></div>
+    <div class="labels"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+    <button type="button" class="speed" id="gSpeed" aria-pressed="false">Voir tourner : 1 seconde = 1 million d’années</button>
+  </section>
+
+  <section class="wrap" id="complete">
+    <h2>Heure complète</h2>
+    <p class="lead">Chaque case est 100 fois plus petite que la précédente, de l’heure jusqu’à 10⁵⁷</p>
+
+    <div class="zone zone-main">
+      <div class="tiles" id="tMain"></div>
+    </div>
+
+    <div class="zone">
+      <h3>En direct</h3>
+      <p>Tu peux les voir avancer. Les cases en couleur sont sur l’horloge du signal.</p>
+      <div class="tiles live" id="tLive"></div>
+    </div>
+
+    <div class="zone">
+      <h3>Trop rapide pour l’œil</h3>
+      <p>Ton appareil n’est pas assez précis pour les mesurer : ces chiffres sont calculés.</p>
+      <div class="tiles small" id="tCalc"></div>
+    </div>
+
+    <div class="zone">
+      <h3>Plus petit que le temps de Planck</h3>
+      <p>La physique actuelle ne sait plus décrire ces durées : c’est seulement un calcul.</p>
+      <div class="tiles small" id="tPlanck"></div>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <div class="signal">
+      <h3 id="signal"><span class="lamp" id="sLamp"></span>Signal de temps</h3>
+      <div class="center">
+        <div class="version">Horloge du signal</div>
+        <div class="analog decimal" id="sClock"></div>
+        <div class="clock w100" id="sTime"></div>
+        <div class="note">Ces chiffres sont en couleur dans l’heure complète</div>
+      </div>
+      <canvas id="sWave" aria-hidden="true"></canvas>
+      <p class="beat" id="sBeat"></p>
+      <label for="sRange">Échelle : <span id="sLabel"></span></label>
+      <input type="range" id="sRange" min="0" max="57" step="1" value="10" />
+      <div class="ends" aria-hidden="true"><span>1</span><span>÷ 10<sup>20</sup></span><span>÷ 10<sup>40</sup></span><span>÷ 10<sup>57</sup></span></div>
+      <p class="hint" id="sHint"></p>
+      <button type="button" class="speed" id="sSound" aria-pressed="false">Activer le son</button>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <h2>En ce moment</h2>
+    <p class="lead">Calculé en direct, à partir de l’heure de ton appareil</p>
+    <dl class="facts">
+      <dt>Année entamée</dt><dd id="gYear"></dd>
+      <dt>Part de l’année déjà passée</dt><dd id="nYear"></dd>
+      <dt>Jour de l’année</dt><dd id="gDay"></dd>
+      <dt>Écoulé depuis le début du jour</dt><dd id="gElapsed"></dd>
+      <dt>Prochaine seconde galactique</dt><dd id="nSecond"></dd>
+      <dt>Prochaine minute</dt><dd id="nMinute"></dd>
+      <dt>Prochain W</dt><dd id="nW"></dd>
+      <dt>Prochain jour</dt><dd id="nDay"></dd>
+      <dt>Chemin du Soleil depuis l’ouverture de la page</dt><dd id="nKm"></dd>
+    </dl>
+  </section>
+
+  <section class="wrap" id="carte">
+    <h2>La Terre dans la Voie lactée</h2>
+    <p class="lead">Vue de dessus, tour par tour. Une année galactique = un tour</p>
+    <canvas id="map" role="img" aria-label="Carte de la Voie lactée avec la position de la Terre"></canvas>
+    <p class="where" id="mWhere"></p>
+    <button type="button" class="speed" id="mPlay" aria-pressed="false">Voir les 22 tours</button>
+    <ol class="events" id="mEvents"></ol>
+    <h3 class="sub">Choisis un tour</h3>
+    <div class="turns" id="mTurns"></div>
+    <ul class="legend">
+      <li><i style="background:#ff4d9a"></i>Extinction</li>
+      <li><i style="background:#ffd36a"></i>Impact</li>
+      <li><i style="background:#ff8a3c"></i>Impact et extinction</li>
+      <li><i style="background:#4de8ff"></i>Vie et Terre</li>
+    </ul>
+    <p class="foot">Le dessin est un schéma. La place sur le cercle est calculée à partir du tour de 213 millions d’années. Une petite erreur sur cette durée s’ajoute à chaque tour : la place est assez sûre pour les tours 21 et 22, et seulement une convention pour les plus anciens. Les bras tournent aussi : on ne sait pas dans lequel la Terre se trouvait.</p>
+  </section>
+
+  <section class="wrap" id="cycle">
+    <h2>Un changement tous les 3 jours ?</h2>
+    <p class="lead">3 jours galactiques = 63,9 millions d’années. Les traits dorés sont les repères, en partant de maintenant</p>
+    <div class="tablebox"><svg id="strip" viewBox="0 0 760 210" role="img" aria-label="Frise des extinctions et des impacts comparés aux repères de 3 jours"></svg></div>
+    <div class="tablebox"><table>
+      <thead><tr><th>Événement</th><th>Il y a</th><th>Repère le plus proche</th><th>Écart</th></tr></thead>
+      <tbody id="cRows"></tbody>
+    </table></div>
+    <p class="foot">Les 5 grandes extinctions tombent assez près des repères, mais pas la plupart des impacts. En essayant au hasard des cycles de 1 à 6 jours, on trouve un accord aussi bon environ 1 fois sur 4. C’est donc une piste, pas une preuve.</p>
+  </section>
+
+  <section class="wrap">
+    <h2>Les unités</h2>
+    <p class="lead">Le système W100 appliqué à la galaxie</p>
+    <div class="tablebox"><table>
+      <thead><tr><th>Unité galactique</th><th>Contient</th><th>En temps terrestre</th></tr></thead>
+      <tbody>
+        <tr><td>1 année</td><td>10 jours</td><td>213 millions d’années</td></tr>
+        <tr><td>1 jour</td><td>100 W</td><td>21,3 millions d’années</td></tr>
+        <tr><td>1 W</td><td>100 minutes</td><td>213 000 ans</td></tr>
+        <tr><td>1 minute</td><td>100 secondes</td><td>2 130 ans</td></tr>
+        <tr><td>1 seconde</td><td>100 cases 10²</td><td>21,3 ans</td></tr>
+        <tr><td>10²</td><td>100 cases 10⁴</td><td>77,8 jours</td></tr>
+        <tr><td>10⁴</td><td>100 cases 10⁶</td><td>18 h 40 min</td></tr>
+        <tr><td>10⁶</td><td>100 cases 10⁸</td><td>11 min 12 s</td></tr>
+        <tr><td>10⁸</td><td>100 cases 10¹⁰</td><td>6,7 secondes</td></tr>
+        <tr><td>10¹⁰</td><td>100 cases 10¹²</td><td>0,067 seconde</td></tr>
+        <tr><td>10⁵²</td><td>Limite de la physique actuelle</td><td>6,7 × 10⁻⁴⁴ seconde</td></tr>
+        <tr><td>10⁵⁷</td><td>Dernier chiffre affiché</td><td>6,7 × 10⁻⁴⁹ seconde</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="wrap">
+    <h2>Les échelles du signal</h2>
+    <p class="lead">La seconde galactique coupée en parts de plus en plus petites. Touche une échelle pour la voir battre</p>
+    <div class="tablebox"><table>
+      <thead><tr><th>Échelle</th><th>1 battement</th><th>C’est comme</th></tr></thead>
+      <tbody>
+        <tr data-n="0"><td><button type="button">1</button></td><td>21,3 ans</td><td>Le temps de devenir adulte</td></tr>
+        <tr data-n="3"><td><button type="button">÷ 10³</button></td><td>7,8 jours</td><td>Environ une semaine</td></tr>
+        <tr data-n="5"><td><button type="button">÷ 10⁵</button></td><td>1 h 52</td><td>Un film</td></tr>
+        <tr data-n="7"><td><button type="button">÷ 10⁷</button></td><td>1 min 07</td><td>Environ une minute</td></tr>
+        <tr data-n="8"><td><button type="button">÷ 10⁸</button></td><td>6,7 secondes</td><td>Une respiration lente</td></tr>
+        <tr data-n="9"><td><button type="button">÷ 10⁹</button></td><td>0,67 seconde</td><td>Un battement de cœur</td></tr>
+        <tr data-n="10"><td><button type="button">÷ 10¹⁰</button></td><td>0,067 seconde</td><td>Un clignement d’œil très rapide</td></tr>
+        <tr data-n="12"><td><button type="button">÷ 10¹²</button></td><td>0,67 millième de seconde</td><td>Un flash photo</td></tr>
+        <tr data-n="18"><td><button type="button">÷ 10¹⁸</button></td><td>6,7 × 10⁻¹⁰ s</td><td>La lumière avance de 20 cm</td></tr>
+        <tr data-n="27"><td><button type="button">÷ 10²⁷</button></td><td>6,7 × 10⁻¹⁹ s</td><td>La lumière traverse un atome ou deux</td></tr>
+        <tr data-n="52"><td><button type="button">÷ 10⁵²</button></td><td>6,7 × 10⁻⁴⁴ s</td><td>Le temps de Planck, limite de la physique actuelle</td></tr>
+        <tr data-n="57"><td><button type="button">÷ 10⁵⁷</button></td><td>6,7 × 10⁻⁴⁹ s</td><td>Seulement un calcul</td></tr>
+        </tbody>
+    </table></div>
+  </section>
+
+  <section class="wrap">
+    <h2>Vu du centre de la galaxie</h2>
+    <p class="lead">L’heure galactique est la même, mais une montre y avance moins vite</p>
+    <div class="tablebox"><table>
+      <thead><tr><th>Durée</th><th>Montre sur Terre</th><th>Montre sur l’étoile S2</th><th>Montre tout près du trou noir</th></tr></thead>
+      <tbody>
+        <tr><td>1 année</td><td>213 millions d’années</td><td>environ 13 100 ans de moins</td><td>106,5 millions d’années</td></tr>
+        <tr><td>1 jour</td><td>21,3 millions d’années</td><td>environ 1 310 ans de moins</td><td>10,65 millions d’années</td></tr>
+        <tr><td>1 seconde</td><td>21,3 ans</td><td>environ 11 h 30 de moins</td><td>10,65 ans</td></tr>
+      </tbody>
+    </table></div>
+    <p class="foot">Calcul « comme si » : à l’endroit choisi près du trou noir, à 17 millions de km de son centre, 1 heure vaut 2 heures terrestres.</p>
+  </section>
+
+  <section class="wrap">
+    <h2>Comment c’est calculé</h2>
+    <p class="lead">Durée d’un tour = 2 × π × distance au centre ÷ vitesse</p>
+    <p class="formula">Le Soleil est à environ 26 000 années-lumière du centre et avance à environ 230 km/s. Un tour fait environ 163 000 années-lumière : il dure donc environ 213 millions d’années. L’âge du Soleil, 4 568 millions d’années, divisé par 213 millions, donne 21,4 tours : nous sommes dans l’année n° 22.</p>
+    <div class="two">
+      <div><h3>Mesuré</h3><ul>
+        <li>La distance du Soleil au centre</li>
+        <li>La vitesse du Soleil</li>
+        <li>L’âge du Soleil</li>
+        <li>Résultat : l’année est juste à quelques % près</li>
+      </ul></div>
+      <div><h3>Choisi</h3><ul>
+        <li>Le départ à la naissance du Soleil</li>
+        <li>Le jour égal à l’année divisée en 10</li>
+        <li>Le jour coupé en 100 W</li>
+        <li>L’heure affichée est donc une convention</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      var SVG_NS = "http://www.w3.org/2000/svg";
+
+      function svg(name, attrs) {
+        var node = document.createElementNS(SVG_NS, name);
+        if (attrs) {
+          Object.keys(attrs).forEach(function (key) {
+            node.setAttribute(key, attrs[key]);
+          });
+        }
+        return node;
+      }
+
+      function polar(radius, turn) {
+        var angle = turn * Math.PI * 2;
+        return {
+          x: 100 + Math.sin(angle) * radius,
+          y: 100 - Math.cos(angle) * radius
+        };
+      }
+
+      function buildClock(root, numbers, tickCount, decimal) {
+        var face = svg("svg", { viewBox: "0 0 200 200", "aria-hidden": "true" });
+        var every = tickCount / numbers;
+
+        for (var i = 0; i < tickCount; i++) {
+          var major = i % every === 0;
+          var outer = polar(94, i / tickCount);
+          var inner = polar(major ? 78 : 88, i / tickCount);
+          face.appendChild(svg("line", {
+            class: major ? "tick major" : "tick",
+            x1: outer.x,
+            y1: outer.y,
+            x2: inner.x,
+            y2: inner.y
+          }));
+        }
+
+        for (var n = 1; n <= numbers; n++) {
+          var point = polar(64, n / numbers);
+          var label = svg("text", { x: point.x, y: point.y });
+          label.textContent = String(decimal ? n * 10 : n);
+          face.appendChild(label);
+        }
+
+        function hand(className, tail, tip, options) {
+          var group = svg("g", { class: "hand " + className });
+          if (options && options.outline) {
+            group.appendChild(svg("line", {
+              class: "outline",
+              x1: 100,
+              y1: tail,
+              x2: 100,
+              y2: tip
+            }));
+          }
+          var core = svg("g", { class: "core" });
+          core.appendChild(svg("line", { x1: 100, y1: tail, x2: 100, y2: tip }));
+          if (options && options.tip) {
+            core.appendChild(svg("circle", { cx: 100, cy: tip, r: options.tip }));
+          }
+          group.appendChild(core);
+          face.appendChild(group);
+          return group;
+        }
+
+        var hands = {
+          hour: hand("hour", decimal ? 112 : 110, decimal ? 56 : 52),
+          minute: hand("minute", decimal ? 120 : 118, decimal ? 26 : 24, decimal ? { tip: 3.2 } : null),
+          second: hand("second", decimal ? 130 : 126, decimal ? 7 : 8, decimal ? { outline: true, tip: 3.4 } : { tip: 2.2 })
+        };
+
+        face.appendChild(svg("circle", { class: "hub", cx: 100, cy: 100, r: 3.8 }));
+        root.appendChild(face);
+        return hands;
+      }
+
+
+      var DAY = 86400;
+      function wrap(value, base) { return ((value % base) + base) % base; }
+      function pad(value) { return String(value).padStart(2, "0"); }
+      function fr(value, digits) {
+        return value.toLocaleString("fr-FR", { maximumFractionDigits: digits || 0 }).replace(/\u202f/g, "\u00a0");
+      }
+      function setHand(hand, degrees) {
+        hand.setAttribute("transform", "rotate(" + degrees.toFixed(3) + " 100 100)");
+      }
+      function setText(node, text) { if (node.textContent !== text) node.textContent = text; }
+
+      function hms(seconds) {
+        var t = Math.floor(seconds);
+        var days = "";
+        if (t >= 360000) { days = Math.floor(t / DAY) + " j "; t %= DAY; }
+        return days + pad(Math.floor(t / 3600)) + ":" + pad(Math.floor(t / 60) % 60) + ":" + pad(t % 60);
+      }
+
+      var jumpYears = 0;   // années ajoutées par le bouton « Voir tourner »
+      function millions(value, digits) {
+        return fr(value, digits) + (value < 2 ? " million" : " millions") + " d’années";
+      }
+
+      function buildGalaxy() {
+        function id(name) { return document.getElementById(name); }
+        var YEAR_MS = 365.25 * DAY * 1000;
+        var SECOND = 21.3;            // 1 seconde galactique, en années terrestres
+        var DAY_YEARS = 21.3e6;       // 1 jour galactique, en années terrestres
+        var SUN_AGE = 4568e6;
+        var EPOCH = Date.UTC(2000, 0, 1);
+        var hands = buildClock(id("gA"), 12, 60, false);
+        var wHands = buildClock(id("gB"), 10, 100, true);
+        var base = wrap(SUN_AGE, DAY_YEARS) / SECOND;
+        var fastSince = null;
+
+        id("gSpeed").addEventListener("click", function () {
+          fastSince = fastSince === null ? performance.now() : null;
+          this.setAttribute("aria-pressed", String(fastSince !== null));
+          this.textContent = fastSince === null
+            ? "Voir tourner : 1 seconde = 1 million d’années"
+            : "Revenir au temps réel";
+        });
+
+        return {
+          node: id("galaxie"),
+          visible: true,
+          draw: function (now) {
+            var local = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds() + now.getMilliseconds() / 1000;
+            setHand(hands.hour, wrap(local / 3600, 12) * 30);
+            setHand(hands.minute, wrap(local / 60, 60) * 6);
+            setHand(hands.second, wrap(local, 60) * 6);
+            setText(id("gT"), hms(local));
+
+            var jump = fastSince === null ? 0 : (performance.now() - fastSince) / 1000 * 1e6;
+            jumpYears = jump;
+            var years = (now.getTime() - EPOCH) / YEAR_MS + jump;
+            var units = base + years / SECOND;      // secondes galactiques, avec décimales
+            var total = wrap(units, 1000000);
+            var part = total / 1000000;
+            var day = Math.floor((SUN_AGE + years) / DAY_YEARS);
+            setHand(wHands.hour, part * 360);
+            setHand(wHands.minute, wrap(total / 100, 100) * 3.6);
+            setHand(wHands.second, wrap(total, 100) * 3.6);
+            wHands.second.style.display = jump ? "none" : "";
+            setText(id("gW"), pad(Math.floor(total / 10000)) + ":" + pad(Math.floor(total / 100) % 100) + ":" + pad(Math.floor(total) % 100));
+            setText(id("gDec"), jump
+              ? "Dans " + millions(jump / 1e6)
+              : "Seconde en cours : " + (total % 1 * 100).toFixed(7).replace(".", ",") + " %");
+            setText(id("gDay"), "Jour " + (wrap(day, 10) + 1) + " sur 10");
+            setText(id("gYear"), "n° " + (Math.floor(day / 10) + 1) + " depuis la naissance du Soleil");
+            setText(id("gElapsed"), millions(part * 21.3, 1));
+            id("gFill").style.width = part * 100 + "%";
+            id("gCursor").style.left = part * 100 + "%";
+          }
+        };
+      }
+      function buildSignal() {
+        function id(name) { return document.getElementById(name); }
+        var SECOND_S = 21.3 * 365.25 * DAY;     // 1 seconde galactique, en secondes terrestres
+        var EPOCH = Date.UTC(2000, 0, 1);
+        var BASE = wrap(4568e6, 21.3e6) / 21.3 % 1;
+        var canvas = id("sWave"), ctx = canvas.getContext("2d");
+        var dial = buildClock(id("sClock"), 10, 100, true);
+        var n = 10, audio = null, sound = false, lastBeat = null;
+
+        function sup(value) {
+          return String(value).split("").map(function (c) {
+            return c === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[+c];
+          }).join("");
+        }
+        function length(seconds) {
+          if (seconds >= 365.25 * DAY) return fr(seconds / 365.25 / DAY, 1) + " ans";
+          if (seconds >= DAY) return fr(seconds / DAY, 1) + " jours";
+          if (seconds >= 3600) return fr(seconds / 3600, 1) + " heures";
+          if (seconds >= 60) return fr(seconds / 60, 1) + " minutes";
+          if (seconds >= 0.01) return fr(seconds, 3) + " seconde" + (seconds >= 2 ? "s" : "");
+          var e = Math.floor(Math.log10(seconds));
+          return fr(seconds / Math.pow(10, e), 1) + " × 10" + sup(e) + " seconde";
+        }
+        function hint() {
+          if (n <= 7) return "Battement réel, mais lent : il faut attendre.";
+          if (n <= 9) return "Battement réel : tu le vois en direct.";
+          if (n === 10) return "Temps réel : les trois aiguilles montrent les chiffres en couleur dans l’heure complète. La courbe bat 1 fois sur 10.";
+          if (n <= 27) return "Trop rapide pour l’œil : le signal est montré au ralenti, 1 battement par seconde. L’horloge ne suit donc plus les chiffres.";
+          if (n <= 52) return "Plus court que tout ce que l’humain a mesuré. Signal montré au ralenti.";
+          return "Plus court que le temps de Planck (5,4 × 10⁻⁴⁴ s) : la physique actuelle ne sait plus décrire une telle durée. C’est seulement un calcul.";
+        }
+        function update() {
+          n = +id("sRange").value;
+          var label = n === 0 ? "1 seconde galactique" : "seconde galactique ÷ 10" + sup(n);
+          id("sLabel").textContent = label;
+          id("sRange").setAttribute("aria-valuetext", label);
+          id("sHint").textContent = hint();
+          lastBeat = null;
+          document.querySelectorAll("#complete .tile b").forEach(function (digit, i) {
+            digit.className = i < n || i >= n + 6 ? "" : i < n + 2 ? "h" : i < n + 4 ? "m" : "s";
+          });
+          document.querySelectorAll("tr[data-n]").forEach(function (row) {
+            row.className = +row.getAttribute("data-n") === n ? "on" : "";
+          });
+        }
+        document.querySelectorAll("tr[data-n] button").forEach(function (button) {
+          button.addEventListener("click", function () {
+            id("sRange").value = button.closest("tr").getAttribute("data-n");
+            update();
+            id("signal").scrollIntoView({ behavior: "smooth" });
+          });
+        });
+        id("sRange").addEventListener("input", update);
+        id("sSound").addEventListener("click", function () {
+          sound = !sound;
+          if (sound && !audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+          if (sound) audio.resume();
+          this.setAttribute("aria-pressed", String(sound));
+          this.textContent = sound ? "Couper le son" : "Activer le son";
+        });
+        function beep() {
+          var osc = audio.createOscillator(), gain = audio.createGain(), t = audio.currentTime;
+          osc.frequency.value = 880;
+          gain.gain.setValueAtTime(0.12, t);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+          osc.connect(gain).connect(audio.destination);
+          osc.start(t);
+          osc.stop(t + 0.1);
+        }
+        function pulse(phase) {                 // forme d'un battement, phase de 0 à 1
+          return Math.exp(-phase * 9) * Math.sin(phase * 34);
+        }
+        update();
+
+        return function (now) {
+          var elapsed = (now.getTime() - EPOCH) / 1000;
+          var real = SECOND_S / Math.pow(10, n);
+          var slow = n > 10;
+          var beats = slow ? elapsed : (BASE + elapsed / SECOND_S) * Math.pow(10, n);
+          var whole = Math.floor(beats);
+          // À ÷ 10^10, la courbe et le voyant suivent 1 battement sur 10 pour ne pas clignoter trop vite.
+          var phase = n === 10 ? beats / 10 % 1 : beats % 1;
+          var tick = n === 10 ? Math.floor(beats / 10) : whole;
+
+          var text = "1 battement = " + length(real);
+          if (n > 0 && n <= 10) text += " · n° " + fr(whole % Math.pow(10, n));
+          setText(id("sBeat"), text);
+          id("sLamp").style.opacity = 0.2 + 0.8 * Math.exp(-phase * 5);
+          if (sound && lastBeat !== null && tick !== lastBeat) beep();
+          lastBeat = tick;
+
+          // Cadran : 100 battements = 1 minute, 100 minutes = 1 W, 100 W = 1 tour.
+          var count = wrap(whole, 1000000);
+          setHand(dial.hour, count / 1000000 * 360);
+          setHand(dial.minute, wrap(count / 100, 100) * 3.6);
+          setHand(dial.second, count % 100 * 3.6);
+          setText(id("sTime"), pad(Math.floor(count / 10000)) + ":" + pad(Math.floor(count / 100) % 100) + ":" + pad(count % 100));
+
+          var ratio = window.devicePixelRatio || 1;
+          var w = canvas.clientWidth, h = canvas.clientHeight;
+          if (canvas.width !== Math.round(w * ratio)) {
+            canvas.width = Math.round(w * ratio);
+            canvas.height = Math.round(h * ratio);
+          }
+          ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+          ctx.clearRect(0, 0, w, h);
+          ctx.beginPath();
+          for (var x = 0; x <= w; x += 1) {
+            var p = wrap(phase - (w - x) / w * 6, 1);   // 6 battements à l'écran, le présent est à droite
+            var y = h * 0.56 - pulse(p) * h * 0.62;
+            if (x) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+          }
+          ctx.strokeStyle = "#ffd36a";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        };
+      }
+      function buildLive() {
+        function id(name) { return document.getElementById(name); }
+        var opened = Date.now();
+        var EPOCH = Date.UTC(2000, 0, 1);
+        return function (now) {
+          var years = (now.getTime() - EPOCH) / (365.25 * DAY * 1000);
+          var age = 4568e6 + years + jumpYears;
+          var fast = jumpYears > 0;
+          function left(size) { return size - wrap(age, size); }
+          var next = left(21.3);
+          setText(id("nYear"), (wrap(age, 213e6) / 213e6 * 100).toFixed(2).replace(".", ",") + " %");
+          setText(id("nSecond"), fast ? "passe trop vite" : "dans " + fr(next, 1) + " ans, vers " + Math.floor(now.getFullYear() + now.getMonth() / 12 + next));
+          setText(id("nMinute"), fast ? "passe trop vite" : "dans " + fr(left(2130)) + " ans");
+          setText(id("nW"), "dans " + fr(left(213000)) + " ans");
+          setText(id("nDay"), "dans " + millions(left(21.3e6) / 1e6, 1));
+          setText(id("nKm"), fr((now.getTime() - opened) / 1000 * 230) + " km");
+        };
+      }
+
+      // Heure complète : 6 chiffres, puis 57 décimales de la seconde galactique, en calcul exact (BigInt).
+      function buildDigits() {
+        var DECIMALS = 57;
+        var SECOND_US = 672176880000000n;                            // 21,3 ans en microsecondes
+        var START_US = 4568000000n * 31557600n * 1000000n;           // âge du Soleil au 1er janvier 2000
+        var EPOCH_US = BigInt(Date.UTC(2000, 0, 1)) * 1000n;
+        var SCALE = 10n ** BigInt(DECIMALS);
+        var cells = [], shown = "", last = 0;
+        function power(value) {
+          return "10" + String(value).split("").map(function (c) { return "⁰¹²³⁴⁵⁶⁷⁸⁹"[+c]; }).join("");
+        }
+        function tile(parent, size, label, note) {
+          var node = document.createElement("div");
+          node.className = "tile";
+          node.innerHTML = "<span class='num'>" + (size === 2 ? "<b></b><b></b>" : "<b></b>") + "</span>" +
+            "<small class='pow'>" + label + "</small>" + (note ? "<small>" + note + "</small>" : "");
+          node.querySelectorAll("b").forEach(function (digit) { cells.push(digit); });
+          document.getElementById(parent).appendChild(node);
+        }
+        tile("tMain", 2, "W", "213 000 ans");
+        tile("tMain", 2, "minutes", "2 130 ans");
+        tile("tMain", 2, "secondes", "21,3 ans");
+        var live = ["77,8 jours", "18 h 40 min", "11 min 12 s", "6,7 s", "0,067 s"];
+        for (var done = 0; done < DECIMALS;) {
+          var size = Math.min(2, DECIMALS - done);
+          done += size;
+          tile(done <= 10 ? "tLive" : done <= 52 ? "tCalc" : "tPlanck", size, power(done), live[done / 2 - 1]);
+        }
+        return function () {
+          var t = performance.now();
+          if (t - last < 60) return;
+          last = t;
+          var us = BigInt(Math.round((performance.timeOrigin + t) * 1000)) - EPOCH_US + START_US;
+          var text = (us * SCALE / SECOND_US % (1000000n * SCALE)).toString().padStart(6 + DECIMALS, "0");
+          for (var i = 0; i < text.length; i++) if (text[i] !== shown[i]) cells[i].textContent = text[i];
+          shown = text;
+        };
+      }
+
+      // Carte : place de la Terre pendant les 22 tours. mya = millions d'années avant aujourd'hui.
+      function buildMap() {
+        function id(name) { return document.getElementById(name); }
+        var AGE = 4568, YEAR = 213, NOW = AGE / YEAR;
+        var COLORS = { life: "#4de8ff", impact: "#ffd36a", extinct: "#ff4d9a", both: "#ff8a3c" };
+        var EVENTS = [
+          ["Naissance du Soleil", 4568, "life"], ["Formation de la Terre", 4540, "life"],
+          ["Une masse de la taille de Mars frappe la Terre et la Lune se forme", 4510, "impact"],
+          ["Premières traces de vie", 3500, "life"], ["Oxygène dans l’air", 2400, "life"],
+          ["Impact de Vredefort, Afrique du Sud", 2023, "impact"], ["Impact de Sudbury, Canada", 1850, "impact"],
+          ["Premiers animaux", 574, "life"], ["Plantes sur la terre ferme", 470, "life"],
+          ["Extinction de l’Ordovicien", 445, "extinct"], ["Extinction du Dévonien", 372, "extinct"],
+          ["Extinction du Permien, la plus grande", 252, "extinct"], ["Premiers dinosaures", 233, "life"],
+          ["Impact de Manicouagan, Canada", 214, "impact"], ["Extinction du Trias", 201, "extinct"],
+          ["Impact de Morokweng, Afrique du Sud", 146, "impact"],
+          ["Impact de Chicxulub, Mexique, fin des grands dinosaures", 66, "both"],
+          ["Impact de Popigai, Russie", 36, "impact"], ["Homo sapiens", 0.3, "life"], ["Maintenant", 0, "life"]
+        ].map(function (e) {
+          var turns = (AGE - e[1]) / YEAR;
+          return { name: e[0], mya: e[1], kind: e[2], turns: turns, turn: Math.floor(turns) + 1 };
+        });
+        var canvas = id("map"), ctx = canvas.getContext("2d"), backdrop = null;
+        var turn = 22, picked = EVENTS[EVENTS.length - 1], playing = null, place = NOW;
+
+        function angle(turns) { return Math.PI / 2 + (turns - NOW) * Math.PI * 2; } // aujourd'hui en bas, sens horaire
+        function clockOf(turns) {
+          var days = wrap(turns, 1) * 10;
+          return "tour n° " + (Math.floor(turns) + 1) + ", jour " + (Math.floor(days) + 1) + ", " + Math.floor(days % 1 * 100) + " W";
+        }
+        function ago(mya) {
+          if (mya === 0) return "aujourd’hui";
+          return "il y a " + (mya < 1 ? fr(mya * 1e6) + " ans" : fr(mya) + " millions d’années");
+        }
+        function away(turns) {
+          var d = Math.round(Math.abs(wrap(turns - NOW + 0.5, 1) - 0.5) * 360);
+          if (d < 8) return "presque à la même place qu’aujourd’hui";
+          if (d > 160) return "de l’autre côté de la galaxie";
+          return "à " + d + "° de la place actuelle";
+        }
+
+        function paintGalaxy(size) {
+          var c = document.createElement("canvas"), g = c.getContext("2d"), seed = 7;
+          function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+          function gauss() { return (rnd() + rnd() + rnd() - 1.5) / 1.5; }
+          c.width = c.height = size;
+          var m = size / 2, R = size * 0.46;
+          g.fillStyle = "#050812"; g.fillRect(0, 0, size, size);
+          var glow = g.createRadialGradient(m, m, 0, m, m, R);
+          glow.addColorStop(0, "rgba(255,226,170,0.95)"); glow.addColorStop(0.1, "rgba(255,196,120,0.55)");
+          glow.addColorStop(0.32, "rgba(120,120,200,0.24)"); glow.addColorStop(1, "rgba(40,60,130,0)");
+          g.fillStyle = glow; g.fillRect(0, 0, size, size);
+          for (var i = 0; i < 9000; i++) {
+            var arm = i % 4, t = Math.pow(rnd(), 0.75), rad = R * (0.16 + 0.84 * t);
+            var a = arm * Math.PI / 2 - Math.log(rad / (R * 0.16)) / Math.tan(0.22) + gauss() * 0.34;
+            var spread = gauss() * R * 0.035;
+            g.globalAlpha = (0.2 + rnd() * 0.6) * (1 - t * 0.6);
+            g.fillStyle = rnd() < 0.12 ? "#ff9ac4" : rnd() < 0.5 ? "#bcd2ff" : "#ffffff";
+            var dot = size / 640 * (0.5 + rnd() * 1.1);
+            g.fillRect(m + Math.cos(a) * (rad + spread), m + Math.sin(a) * (rad + spread), dot, dot);
+          }
+          for (i = 0; i < 2600; i++) {
+            var u = gauss() * R * 0.2, v = gauss() * R * 0.07;
+            g.globalAlpha = 0.5; g.fillStyle = "#ffdca0";
+            g.fillRect(m + u * 0.8 - v * 0.6, m + u * 0.6 + v * 0.8, size / 640, size / 640);
+          }
+          return c;
+        }
+
+        function draw() {
+          var size = Math.round(canvas.clientWidth * (window.devicePixelRatio || 1));
+          if (!size) return;
+          if (canvas.width !== size) { canvas.width = canvas.height = size; backdrop = paintGalaxy(size); }
+          var k = size / canvas.clientWidth, m = size / 2, orbit = size * 0.46 * 0.6;
+          ctx.drawImage(backdrop, 0, 0);
+          ctx.lineWidth = 2 * k; ctx.strokeStyle = "rgba(255,255,255,0.55)";
+          ctx.setLineDash([5 * k, 6 * k]); ctx.beginPath(); ctx.arc(m, m, orbit, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+          var start = Math.floor(place);
+          ctx.lineWidth = 4 * k; ctx.strokeStyle = "#ffd36a";
+          ctx.beginPath(); ctx.arc(m, m, orbit, angle(start), angle(place)); ctx.stroke();
+          ctx.font = "600 " + 14 * k + "px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          function text(value, x, y, color) {
+            ctx.lineWidth = 4 * k; ctx.strokeStyle = "#050812"; ctx.strokeText(value, x, y);
+            ctx.fillStyle = color; ctx.fillText(value, x, y);
+          }
+          text("Centre", m, m + 22 * k, "#fff");
+          var last = null, n = 0;
+          EVENTS.forEach(function (e) {
+            if (e.turn !== turn) return;
+            n += 1;
+            var a = angle(e.turns), near = last !== null && Math.abs(a - last) < 0.12;
+            var out = orbit + (near ? 52 : 24) * k;
+            ctx.beginPath(); ctx.arc(m + Math.cos(a) * orbit, m + Math.sin(a) * orbit, 5 * k, 0, 7);
+            ctx.fillStyle = COLORS[e.kind]; ctx.fill();
+            ctx.beginPath(); ctx.arc(m + Math.cos(a) * out, m + Math.sin(a) * out, 12 * k, 0, 7); ctx.fill();
+            ctx.fillStyle = "#0b1020"; ctx.fillText(n, m + Math.cos(a) * out, m + Math.sin(a) * out + k);
+            last = a;
+          });
+          var p = angle(place), x = m + Math.cos(p) * orbit, y = m + Math.sin(p) * orbit;
+          ctx.beginPath(); ctx.arc(x, y, 9 * k, 0, 7); ctx.fillStyle = "#3d8bff"; ctx.fill();
+          ctx.lineWidth = 3 * k; ctx.strokeStyle = "#fff"; ctx.stroke();
+          text("Terre", m + Math.cos(p) * (orbit - 34 * k), m + Math.sin(p) * (orbit - 34 * k), "#fff");
+        }
+
+        function list() {
+          id("mEvents").innerHTML = "";
+          EVENTS.filter(function (e) { return e.turn === turn; }).forEach(function (e, i) {
+            var li = document.createElement("li"), b = document.createElement("button");
+            b.type = "button"; b.className = e === picked ? "on" : "";
+            b.innerHTML = "<span class='dot' style='background:" + COLORS[e.kind] + "'>" + (i + 1) + "</span><span>" + e.name +
+              "<br><small>" + ago(e.mya) + " · " + clockOf(e.turns) + "</small></span>";
+            b.addEventListener("click", function () { stop(); pick(e); });
+            li.appendChild(b); id("mEvents").appendChild(li);
+          });
+          id("mTurns").querySelectorAll("button").forEach(function (b, i) { b.className = i + 1 === turn ? "on" : ""; });
+        }
+        function say(text) { setText(id("mWhere"), text); }
+        function pick(e) {
+          picked = e; turn = e.turn; place = e.turns;
+          say(e.name + " : " + away(e.turns) + ", " + ago(e.mya));
+          list(); draw();
+        }
+        function chooseTurn(n) {
+          var inTurn = EVENTS.filter(function (e) { return e.turn === n; });
+          if (inTurn.length) return pick(inTurn[inTurn.length - 1]);
+          picked = null; turn = n; place = n - 1 + wrap(NOW, 1);
+          say("Tour n° " + n + " : aucun grand événement dans ma liste, " + ago(AGE - place * YEAR));
+          list(); draw();
+        }
+        function stop() {
+          if (playing === null) return;
+          cancelAnimationFrame(playing); playing = null;
+          id("mPlay").textContent = "Voir les 22 tours"; id("mPlay").setAttribute("aria-pressed", "false");
+        }
+        function play() {
+          var t0 = performance.now();
+          id("mPlay").textContent = "Arrêter"; id("mPlay").setAttribute("aria-pressed", "true");
+          (function step() {
+            place = Math.min(NOW, (performance.now() - t0) / 2500);
+            var n = Math.floor(place) + 1;
+            if (n !== turn || picked) { picked = null; turn = n; list(); }
+            say("Tour n° " + n + ", " + ago(AGE - place * YEAR));
+            draw();
+            if (place >= NOW) { stop(); pick(EVENTS[EVENTS.length - 1]); return; }
+            playing = requestAnimationFrame(step);
+          })();
+        }
+        id("mPlay").addEventListener("click", function () { if (playing === null) play(); else { stop(); chooseTurn(turn); } });
+
+        for (var n = 1; n <= 22; n++) {
+          var b = document.createElement("button"), dots = "";
+          EVENTS.forEach(function (e) {
+            if (e.turn !== n) return;
+            var a = angle(e.turns);
+            dots += "<circle cx='" + (50 + Math.cos(a) * 36).toFixed(1) + "' cy='" + (50 + Math.sin(a) * 36).toFixed(1) + "' r='9' fill='" + COLORS[e.kind] + "'/>";
+          });
+          b.type = "button";
+          b.innerHTML = "<svg viewBox='0 0 100 100' aria-hidden='true'><circle cx='50' cy='50' r='36' fill='none' stroke='#77809f' stroke-width='3'/><circle cx='50' cy='50' r='6' fill='#ffdca0'/>" + dots + "</svg>Tour " + n;
+          b.addEventListener("click", (function (v) { return function () { stop(); chooseTurn(v); }; })(n));
+          id("mTurns").appendChild(b);
+        }
+        window.addEventListener("resize", draw);
+        pick(EVENTS[EVENTS.length - 1]);
+
+        // Frise : repères tous les 3 jours galactiques, en partant de maintenant.
+        var out = "", X = function (days) { return 730 - days / 22 * 700; };
+        for (var d = 0; d <= 21; d += 3) {
+          out += "<rect x='" + (X(d) - 16) + "' y='34' width='32' height='126' fill='rgba(255,211,106,0.12)'/><line x1='" + X(d) + "' x2='" + X(d) + "' y1='34' y2='160' stroke='#ffd36a' stroke-width='2'/>" +
+            "<text x='" + X(d) + "' y='182' fill='#ffd36a' font-size='14' text-anchor='middle'>" + (d ? d + " j" : "0") + "</text>";
+        }
+        out += "<text x='0' y='18' fill='#c9cede' font-size='14'>Extinctions</text><text x='0' y='204' fill='#c9cede' font-size='14'>Impacts en bas · jours galactiques avant aujourd’hui</text>";
+        var rows = "";
+        EVENTS.filter(function (e) { return e.kind !== "life" && e.mya < 460; }).reverse().forEach(function (e) {
+          var days = e.mya / 21.3, mark = Math.round(days / 3) * 3, gap = Math.abs(days - mark);
+          if (e.kind !== "impact") out += "<circle cx='" + X(days) + "' cy='66' r='10' fill='#ff4d9a'/>";
+          if (e.kind !== "extinct") out += "<circle cx='" + X(days) + "' cy='128' r='10' fill='#ffd36a' stroke='#0b1020' stroke-width='2'/>";
+          rows += "<tr><td><i style='display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:8px;background:" + COLORS[e.kind] + "'></i>" + e.name.split(" :")[0].split(",")[0] +
+            "</td><td>" + fr(e.mya) + " millions d’années (" + fr(days, 1) + " j)</td><td>" + mark + " j</td><td>" + fr(gap, 1) + " j</td></tr>";
+        });
+        id("strip").innerHTML = out;
+        id("cRows").innerHTML = rows;
+      }
+      buildMap();
+
+      var drawDigits = buildDigits();   // avant le signal, qui colore ces cases
+      var drawGalaxy = buildGalaxy().draw, drawSignal = buildSignal(), drawLive = buildLive();
+      function frame() {
+        var now = new Date();
+        drawGalaxy(now);
+        drawSignal(now);
+        drawLive(now);
+        drawDigits();
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
